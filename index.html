@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Squash Defense</title>
+</head>
+<body>
+    <main class="game_shell">
+        <section class="top_bar">
+            <div class="stat"><span>credits</span><strong id="credits">0</strong></div>
+            <div class="stat"><span>core</span><strong id="core_health">0</strong></div>
+            <div class="stat"><span>wave</span><strong id="wave">0</strong></div>
+            <div class="stat"><span>run_spent</span><strong id="spent">0</strong></div>
+            <div class="stat"><span>threat</span><strong id="threat">1.00x</strong></div>
+            <div class="stat"><span>shards</span><strong id="meta_shards">0</strong></div>
+            <label class="speed_control" for="game_speed">
+                <span>speed</span>
+                <div class="speed_input_wrap"><input id="game_speed" type="number" min="0.01" step="0.25" value="1"><span>x</span></div><span id="sim_status" class="sim_status hidden">cpu_limited</span>
+            </label>
+            <button id="auto_next_round" class="toggle_button" aria-pressed="false">auto_next: off</button>
+            <button id="auto_upgraders_global_toggle" class="toggle_button" aria-pressed="false">auto_upgraders: pause_all</button>
+            <button id="meta_progression_open" type="button">meta_upgrades</button>
+            <div class="camera_controls">
+                <button id="zoom_out" type="button">−</button>
+                <span id="zoom_level">25%</span>
+                <button id="zoom_in" type="button">+</button>
+                <button id="zoom_fit" type="button">fit_map</button>
+            </div>
+            <button id="next_wave" class="primary_button">start_wave</button>
+            <button id="reset_game" type="button">reset</button>
+        </section>
+
+        <section class="build_panel">
+            <div id="category_tabs" class="category_tabs"></div>
+            <div id="tower_palette" class="tower_palette"></div>
+            <div class="selected_tower_info">
+                <strong id="selected_tower_name">tower</strong>
+                <span id="selected_tower_stats"></span>
+                <p id="selected_tower_description"></p>
+            </div>
+            <div class="blueprint_controls" aria-label="blueprint clipboard controls">
+                <button id="blueprint_select" class="toggle_button" type="button" aria-pressed="false">select_group</button>
+                <button id="blueprint_copy" type="button" disabled>copy</button>
+                <button id="blueprint_paste" type="button" disabled>paste</button>
+                <button id="blueprint_rotate" type="button" disabled>rotate_90</button>
+                <button id="blueprint_flip_h" type="button" disabled>flip_horizontal</button>
+                <button id="blueprint_flip_v" type="button" disabled>flip_vertical</button>
+                <button id="blueprint_cancel" type="button" disabled>cancel</button>
+                <button id="blueprint_cancel_queue" type="button" disabled>cancel_queue</button>
+                <span id="blueprint_status" class="blueprint_status">clipboard_empty</span>
+            </div>
+            <div class="hint">left_click: build/select • right_click: sell/cancel paste • wheel: zoom • middle_drag or space+left_drag: pan • Ctrl+C/Ctrl+V: blueprint • R/H/V: rotate/flip while pasting • Esc: cancel blueprint mode</div>
+        </section>
+
+        <section class="main_layout">
+            <div class="canvas_frame">
+                <canvas id="game" width="1280" height="720"></canvas>
+                <div id="message" class="message"></div>
+            </div>
+            <aside class="inspector_panel">
+                <h2>defense_inspector</h2>
+                <div id="inspector_empty" class="inspector_empty">select_a_tower_or_the_core</div>
+                <div id="inspector_content" class="inspector_content hidden">
+                    <div class="inspector_header">
+                        <div><strong id="inspect_name">tower</strong><div id="inspect_type" class="muted_text"></div></div>
+                        <button id="sell_selected" type="button">sell</button>
+                    </div>
+                    <div class="inspector_grid">
+                        <div><span>kills</span><strong id="inspect_kills">0</strong></div>
+                        <div><span>damage</span><strong id="inspect_damage">0</strong></div>
+                        <div><span>range_cells</span><strong id="inspect_range">0</strong></div>
+                        <div><span>sell_value</span><strong id="inspect_sell">0</strong></div>
+                    </div>
+                    <div class="section_block">
+                        <label for="targeting_mode">targeting</label>
+                        <select id="targeting_mode"></select>
+                    </div>
+                    <div id="auto_upgrader_controls" class="section_block hidden">
+                        <div class="section_title">automation</div>
+                        <button id="auto_upgrader_toggle" class="toggle_button" type="button" aria-pressed="true">auto_upgrader: on</button>
+                        <div id="auto_upgrader_status" class="muted_text"></div>
+                    </div>
+                    <div class="section_block"><div class="section_title">buffs</div><div id="inspect_buffs" class="tag_list"></div></div>
+                    <div class="section_block"><div class="section_title">synergy_notes</div><div id="inspect_synergy" class="muted_text"></div></div>
+                    <div class="section_block"><div class="section_title">upgrades</div><div id="upgrade_list" class="upgrade_list"></div></div>
+                </div>
+            </aside>
+        </section>
+    </main>
+    <div id="meta_progression_overlay" class="meta_overlay hidden" role="dialog" aria-modal="true" aria-labelledby="meta_progression_title">
+        <div class="meta_panel">
+            <div class="meta_header">
+                <div><h2 id="meta_progression_title">permanent_progression</h2><div class="muted_text">shards are earned only from enemy kills and persist across run resets.</div></div>
+                <button id="meta_progression_close" type="button">close</button>
+            </div>
+            <div class="meta_summary">
+                <div class="meta_summary_item"><span>available_shards</span><strong id="meta_balance">0</strong></div>
+                <div class="meta_summary_item"><span>lifetime_earned</span><strong id="meta_total_earned">0</strong></div>
+            </div>
+            <section class="meta_section">
+                <h3>permanent_unlocks</h3>
+                <p class="meta_section_note">one-time account upgrades. effects apply immediately unless they specifically affect the next run start.</p>
+                <div id="meta_unique_list" class="meta_upgrade_list"></div>
+            </section>
+            <section class="meta_section">
+                <h3>infinite_stat_boosts</h3>
+                <p class="meta_section_note">uncapped permanent levels with escalating shard costs.</p>
+                <div id="meta_boost_list" class="meta_upgrade_list"></div>
+            </section>
+        </div>
+    </div>
+
+<script>
+(async()=>{
+  const decode=async(paths)=>{
+    const parts=await Promise.all(paths.map(p=>fetch(p,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(`${p}: ${r.status}`);return r.text();})));
+    const b64=parts.join("").trim();
+    const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return new Response(stream).text();
+  };
+  try{
+    const css=await decode(["assets/css/01.txt"]);
+    const style=document.createElement("style");style.textContent=css;document.head.appendChild(style);
+    const js=await decode(["assets/js/01.txt", "assets/js/02.txt", "assets/js/03.txt", "assets/js/04.txt", "assets/js/05.txt", "assets/js/06.txt", "assets/js/07.txt", "assets/js/08.txt", "assets/js/09.txt", "assets/js/10.txt"]);
+    const script=document.createElement("script");script.textContent=js;document.body.appendChild(script);
+  }catch(error){
+    console.error(error);
+    const pre=document.createElement("pre");pre.textContent="Failed to load Tower Defense: "+error.message;pre.style.cssText="padding:20px;color:#fff;background:#300;white-space:pre-wrap";document.body.appendChild(pre);
+  }
+})();
+</script>
+</body>
+</html>
